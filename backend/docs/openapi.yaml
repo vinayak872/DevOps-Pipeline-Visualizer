@@ -1,0 +1,675 @@
+openapi: 3.1.0
+info:
+  title: DevOps Pipeline Visualizer API
+  version: 1.0.0
+  description: API documentation for the DevOps Pipeline Visualizer platform.
+servers:
+  - url: http://localhost:5000/api
+    description: Local development server
+tags:
+  - name: Health
+  - name: Auth
+  - name: Dashboard
+  - name: Analytics
+  - name: Pipelines
+  - name: Builds
+  - name: Integrations
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        "200":
+          description: Service health
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        "201":
+          description: Registration success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        "200":
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+  /dashboard/overview:
+    get:
+      tags: [Dashboard]
+      summary: Dashboard summary metrics
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dashboard overview
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stats:
+                    type: object
+                    properties:
+                      totalPipelines:
+                        type: integer
+                      runningPipelines:
+                        type: integer
+                      successfulPipelines:
+                        type: integer
+                      failedPipelines:
+                        type: integer
+                      totalBuilds:
+                        type: integer
+                  recentActivities:
+                    type: array
+                    items:
+                      type: object
+  /analytics/overview:
+    get:
+      tags: [Analytics]
+      summary: Build and deployment analytics
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: days
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Analytics payload
+          content:
+            application/json:
+              schema:
+                type: object
+  /pipelines:
+    get:
+      tags: [Pipelines]
+      summary: List pipelines
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [draft, running, success, failed]
+      responses:
+        "200":
+          description: Paginated pipeline list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineListResponse"
+    post:
+      tags: [Pipelines]
+      summary: Create a pipeline
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PipelinePayload"
+      responses:
+        "201":
+          description: Pipeline created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  pipeline:
+                    $ref: "#/components/schemas/Pipeline"
+  /pipelines/{id}:
+    get:
+      tags: [Pipelines]
+      summary: Get a pipeline by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PipelineId"
+      responses:
+        "200":
+          description: Pipeline details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pipeline:
+                    $ref: "#/components/schemas/Pipeline"
+                  latestBuild:
+                    $ref: "#/components/schemas/Build"
+    patch:
+      tags: [Pipelines]
+      summary: Update a pipeline
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PipelineId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PipelinePayload"
+      responses:
+        "200":
+          description: Pipeline updated
+    delete:
+      tags: [Pipelines]
+      summary: Delete a pipeline
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PipelineId"
+      responses:
+        "200":
+          description: Pipeline deleted
+  /pipelines/{id}/execute:
+    post:
+      tags: [Pipelines]
+      summary: Trigger pipeline execution
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PipelineId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                simulateFailureStage:
+                  type: string
+                  description: Stage id or stage type to force failure for demo purposes.
+      responses:
+        "202":
+          description: Build accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  build:
+                    $ref: "#/components/schemas/Build"
+  /pipelines/{id}/builds:
+    get:
+      tags: [Pipelines]
+      summary: List builds for a pipeline
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PipelineId"
+      responses:
+        "200":
+          description: Pipeline builds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildListResponse"
+  /builds:
+    get:
+      tags: [Builds]
+      summary: List builds
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: pipelineId
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [queued, running, success, failed]
+      responses:
+        "200":
+          description: Paginated builds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildListResponse"
+  /builds/{id}:
+    get:
+      tags: [Builds]
+      summary: Get a build by id
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BuildId"
+      responses:
+        "200":
+          description: Build details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  build:
+                    $ref: "#/components/schemas/Build"
+  /builds/{id}/logs:
+    get:
+      tags: [Builds]
+      summary: Get filtered build logs
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/BuildId"
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: stage
+          schema:
+            type: string
+        - in: query
+          name: level
+          schema:
+            type: string
+            enum: [info, warn, error, success]
+      responses:
+        "200":
+          description: Filtered logs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  buildId:
+                    type: string
+                  buildNumber:
+                    type: integer
+                  status:
+                    type: string
+                  totalLogs:
+                    type: integer
+                  logs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BuildLog"
+  /integrations/github/actions:
+    post:
+      tags: [Integrations]
+      summary: Receive a GitHub Actions stage or workflow update
+      security:
+        - {}
+      parameters:
+        - in: header
+          name: x-visualizer-key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pipelineId, runId, status]
+              properties:
+                pipelineId:
+                  type: string
+                runId:
+                  type: string
+                runNumber:
+                  type: integer
+                repository:
+                  type: string
+                workflow:
+                  type: string
+                branch:
+                  type: string
+                commitSha:
+                  type: string
+                actor:
+                  type: string
+                runUrl:
+                  type: string
+                stageId:
+                  type: string
+                stageLabel:
+                  type: string
+                status:
+                  type: string
+                  enum: [queued, running, success, failed]
+                level:
+                  type: string
+                  enum: [info, warn, error, success]
+                message:
+                  type: string
+                startedAt:
+                  type: string
+                  format: date-time
+                completedAt:
+                  type: string
+                  format: date-time
+      responses:
+        "202":
+          description: GitHub Actions event accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  pipelineId:
+                    type: string
+                  buildId:
+                    type: string
+                  buildNumber:
+                    type: integer
+                  status:
+                    type: string
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    PipelineId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+    BuildId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, user]
+        createdAt:
+          type: string
+          format: date-time
+    Stage:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum: [build, test, security, deploy]
+        order:
+          type: integer
+        status:
+          type: string
+        dependencies:
+          type: array
+          items:
+            type: string
+        position:
+          type: object
+          properties:
+            x:
+              type: number
+            y:
+              type: number
+    StageSnapshot:
+      type: object
+      properties:
+        stageId:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        duration:
+          type: number
+    BuildLog:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        stageId:
+          type: string
+          nullable: true
+        stageLabel:
+          type: string
+          nullable: true
+        level:
+          type: string
+        message:
+          type: string
+    Pipeline:
+      type: object
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        createdBy:
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/User"
+        stages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Stage"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Build:
+      type: object
+      properties:
+        _id:
+          type: string
+        pipelineId:
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/Pipeline"
+        buildNumber:
+          type: integer
+        status:
+          type: string
+          enum: [queued, running, success, failed]
+        duration:
+          type: number
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/BuildLog"
+        stageSnapshots:
+          type: array
+          items:
+            $ref: "#/components/schemas/StageSnapshot"
+        triggeredBy:
+          oneOf:
+            - type: string
+            - $ref: "#/components/schemas/User"
+        source:
+          type: string
+          enum: [manual, github-actions]
+        externalRunId:
+          type: string
+          nullable: true
+        externalRunNumber:
+          type: integer
+          nullable: true
+        externalUrl:
+          type: string
+          nullable: true
+        externalRepository:
+          type: string
+          nullable: true
+        externalWorkflow:
+          type: string
+          nullable: true
+        externalBranch:
+          type: string
+          nullable: true
+        externalCommitSha:
+          type: string
+          nullable: true
+        externalActor:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AuthResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+    PipelineListResponse:
+      type: object
+      properties:
+        pipelines:
+          type: array
+          items:
+            $ref: "#/components/schemas/Pipeline"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    BuildListResponse:
+      type: object
+      properties:
+        builds:
+          type: array
+          items:
+            $ref: "#/components/schemas/Build"
+        pagination:
+          $ref: "#/components/schemas/Pagination"

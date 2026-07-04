@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg: #eef5fb;
+  --bg-accent: radial-gradient(circle at top left, rgba(14, 165, 233, 0.18), transparent 30%),
+    radial-gradient(circle at top right, rgba(245, 158, 11, 0.14), transparent 25%),
+    linear-gradient(180deg, #f8fbff 0%, #e9f3fb 48%, #e4edf7 100%);
+  --surface: rgba(255, 255, 255, 0.7);
+  --surface-strong: rgba(255, 255, 255, 0.88);
+  --border: rgba(148, 163, 184, 0.26);
+  --text: #0f172a;
+  --muted: #475569;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #08111d;
+  --bg-accent: radial-gradient(circle at top left, rgba(34, 211, 238, 0.14), transparent 30%),
+    radial-gradient(circle at top right, rgba(245, 158, 11, 0.09), transparent 24%),
+    linear-gradient(180deg, #07111c 0%, #0d1828 45%, #111c2e 100%);
+  --surface: rgba(15, 23, 42, 0.72);
+  --surface-strong: rgba(15, 23, 42, 0.9);
+  --border: rgba(148, 163, 184, 0.18);
+  --text: #e5eef8;
+  --muted: #94a3b8;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "Source Sans 3", sans-serif;
+  background: var(--bg-accent);
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@layer components {
+  .glass-panel {
+    @apply rounded-3xl border shadow-xl shadow-slate-900/5 backdrop-blur-xl;
+    background: var(--surface);
+    border-color: var(--border);
+  }
+
+  .glass-panel-strong {
+    @apply rounded-3xl border shadow-glow backdrop-blur-xl;
+    background: var(--surface-strong);
+    border-color: var(--border);
+  }
+
+  .page-shell {
+    @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8;
+  }
+
+  .section-title {
+    @apply font-display text-xl font-semibold tracking-tight;
+  }
+
+  .metric-card {
+    @apply glass-panel p-5 transition-transform duration-300 hover:-translate-y-1;
+  }
+
+  .grid-pattern {
+    background-image: linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+}
+
